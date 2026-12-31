@@ -90,14 +90,16 @@ def load_art(folder):
     return art
 
 
-def assemble(template, selfie, art, plan=None, name=""):
+def assemble(template, selfie, art, plan=None, name="", music="C"):
     check_file(template)
     html = template.read_text(encoding="utf-8-sig")
     if html.count(TOKEN) != 1:
         raise ValueError("index.html 的空白标识缺失或重复，请换回本版空白模板")
+    if music not in ("A", "B", "C"):
+        raise ValueError("配乐请选择 A、B 或 C")
     items = load_plan(plan)
     payload = {
-        "name": clean(name, "署名") if name else "",
+        "music": music, "name": clean(name, "署名") if name else "",
         "src": image_url(selfie), "eyes": [[.38, .39], [.62, .39]], "auto": True,
         "items": items, "text": "，".join(v["note"] for v in items), "art": load_art(art),
     }
@@ -113,6 +115,8 @@ def main():
     p.add_argument("--selfie", type=Path, required=True, help="正脸参考照片")
     p.add_argument("--art", type=Path, required=True, help="分镜目录")
     p.add_argument("--plan", type=Path, help="可选的 12 项 JSON 清单")
+    p.add_argument("--music", choices=["A", "B", "C"], type=str.upper, default="C",
+                   help="A 暴富先眨眼、B 明天首映、C 兜风去买菜（默认）")
     p.add_argument("--name", default="", help="导演署名")
     p.add_argument("--out", type=Path, required=True, help="新建的 HTML 文件")
     args = p.parse_args()
@@ -122,7 +126,7 @@ def main():
         p.error(f"目标已存在，请另取文件名 {args.out}")
     try:
         html = assemble(Path(__file__).resolve().with_name("index.html"), args.selfie,
-                        args.art, args.plan, args.name)
+                        args.art, args.plan, args.name, args.music)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8", newline="\n") as target:
             target.write(html)
